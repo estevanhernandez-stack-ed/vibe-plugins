@@ -281,6 +281,71 @@ class LeakLintTests(unittest.TestCase):
         check = self.lint()
         self.assertEqual(check.evidence[-1], "... and 10 more")
 
+    def write_bytes(self, rel, data):
+        p = self.subtree / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+
+    def test_denylist_term_in_dotfile_is_found(self):
+        # A dot-file has no suffix at all; it ships like any other file.
+        self.write(".gitignore", "# local SecretCorp exports\nexports/\n")
+        check = self.lint(denylist=["secretcorp"], severity="warn")
+        self.assertEqual(check.status, gate.FAIL)
+        joined = "\n".join(check.evidence)
+        self.assertIn(".gitignore:1 [denylist#1]", joined)
+        self.assertNotIn("secretcorp", joined.lower())
+
+    def test_forward_slash_lowercase_drive_path_in_mjs_is_found(self):
+        self.write("scripts/fixture.mjs", 'const root = "c:/Users/someone/proj";\n')
+        check = self.lint()
+        self.assertEqual(check.status, gate.FAIL)
+        hits = [e for e in check.evidence if e.startswith("scripts/fixture.mjs:1 ")]
+        # One occurrence, one finding: the Windows shape wins over the
+        # /Users/<name>/ shape that sits inside it.
+        self.assertEqual(len(hits), 1, check.evidence)
+        self.assertIn("[windows-user-path]", hits[0])
+
+    def test_lowercase_drive_backslash_path_is_found(self):
+        self.write("notes.md", "ran on `c:\\Users\\someone\\proj`\n")
+        check = self.lint()
+        self.assertEqual(check.status, gate.FAIL)
+        self.assertIn("notes.md:1 [windows-user-path]", "\n".join(check.evidence))
+
+    def test_files_without_a_listed_suffix_are_linted(self):
+        for rel in ("Makefile", "run.sh", "tool.ps1", "conf.toml", ".env.example", "lib/x.cjs"):
+            with self.subTest(rel=rel):
+                with tempfile.TemporaryDirectory() as tmp:
+                    self.subtree = Path(tmp)
+                    self.write(rel, "ROOT=/home/someone/x\n")
+                    check = self.lint()
+                    self.assertEqual(check.status, gate.FAIL)
+                    self.assertIn(f"{rel}:1 [linux-home-path]", "\n".join(check.evidence))
+
+    def test_binary_files_are_skipped_without_error(self):
+        self.write(".gitignore", "node_modules/\n")
+        # NUL in the head: binary, whatever the suffix says.
+        self.write_bytes("blob.dat", b"\x00\x01\x02 /home/someone/x\n")
+        # No NUL, but not UTF-8: not text this lint can read.
+        self.write_bytes("legacy", b"\xff\xfe\x9c /home/someone/x\n")
+        # Listed binary suffixes are skipped without being opened.
+        self.write_bytes("font.woff2", b"/home/someone/x\n")
+        self.write_bytes("bundle.zip", b"/home/someone/x\n")
+        check = self.lint()
+        self.assertEqual(check.status, gate.PASS)
+        self.assertIn("1 text files scanned", check.evidence[0])
+
+    def test_known_text_suffix_is_linted_even_when_not_utf8(self):
+        # Behaviour kept from before the lint widened: the long-standing text
+        # suffixes are always read (undecodable bytes replaced), so a stray
+        # legacy-encoded byte cannot hide a file from the lint.
+        self.write_bytes("a.md", b"caf\xe9 at /home/someone/x\n")
+        self.assertEqual(self.lint().status, gate.FAIL)
+
+    def test_multibyte_character_split_at_the_sniff_boundary_is_still_text(self):
+        # 8191 ASCII bytes then a 3-byte character: the head read cuts it in half.
+        self.write("NOTES", "a" * 8191 + "\u20ac\n/home/someone/x\n")
+        self.assertEqual(self.lint().status, gate.FAIL)
+
 
 class RegistryRefExtractionTests(unittest.TestCase):
     def test_code_contexts_only(self):
