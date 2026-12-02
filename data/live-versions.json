@@ -14,7 +14,8 @@
     "ROROROblox": {
       "repo": "estevanhernandez-stack-ed/ROROROblox",
       "version": "v1.41.0.0",
-      "source": "release"
+      "source": "release",
+      "latest_tag": "v1.42.0.0"
     },
     "Sanduhr_f-r_Claude": {
       "repo": "estevanhernandez-stack-ed/Sanduhr_f-r_Claude",
@@ -129,7 +130,7 @@
     },
     "vibe-wrap": {
       "repo": "estevanhernandez-stack-ed/vibe-wrap",
-      "version": "v0.4.0",
+      "version": "v0.4.1",
       "source": "release"
     }
   }
