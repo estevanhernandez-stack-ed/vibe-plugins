@@ -25,18 +25,20 @@ Every ref bump, in order:
 - **Registry lookups that error without a 404:** WARN, not FAIL — an inconclusive network lookup must not block a promotion.
 - **Drift (commits ahead of the pin):** informational only. Drift is the stable channel working as designed; *unreleased fixes* sitting in that drift are a vibe-launch concern (GAP-04), not a gate failure.
 
-## Burn-down: pre-gate personal-path findings (2026-06-09 baseline)
+## Burn-down: pre-gate personal-path findings (2026-06-09 baseline, re-verified 2026-12-01)
 
 All username-path class, zero tenant-term hits, verified at the pinned tags. Each plugin scrubs its rows in its next release, whatever that release is; strike rows here as they clear.
 
-| Plugin (pinned) | Findings |
-|---|---|
-| vibe-cartographer v1.10.1 | `skills/evolve-cart/SKILL.md:26` |
-| ~~vibe-test~~ | ~~8 findings~~ — **cleared in vibe-test-v0.3.0** (2026-06-09, same day): gate passes strict |
-| vibe-taker v0.1.2 | `skills/guide/references/error-contract.md:90` |
-| ~~vibe-walk~~ | ~~1 finding~~ — **cleared in v0.3.0** (2026-06-09, same day) |
-| vibe-insights v0.3.0 | `tests/test_ingest.py:13` |
-| vibe-prompt v0.7.1 | `tests/schemas/test_back_compat_v06_artifacts.py:163,165,168` |
+Re-verified on 2026-12-01 with a strict local run (`--paths-severity fail`, denylist unset): the same six rows in the same four plugins, at the same line numbers. "Its next release, whatever that release is" did not happen: the four have shipped 5, 2, 1 and 4 tagged releases since (cartographer, taker, insights, prompt) without scrubbing. The December family review carries the six rows as known findings.
+
+| Plugin (pinned 2026-12-01) | Findings | Pinned when first listed |
+|---|---|---|
+| vibe-cartographer v1.13.2 | `skills/evolve-cart/SKILL.md:26` | v1.10.1 |
+| ~~vibe-test~~ | ~~8 findings~~ — **cleared in vibe-test-v0.3.0** (2026-06-09, same day): gate passes strict | |
+| vibe-taker v0.2.1 | `skills/guide/references/error-contract.md:90` | v0.1.2 |
+| ~~vibe-walk~~ | ~~1 finding~~ — **cleared in v0.3.0** (2026-06-09, same day) | |
+| vibe-insights v0.4.0 | `tests/test_ingest.py:13` | v0.3.0 |
+| vibe-prompt v0.8.3 | `tests/schemas/test_back_compat_v06_artifacts.py:163,165,168` | v0.7.1 |
 
 When this table is empty: flip the workflow to strict (`--paths-severity` flag removed) and delete this section.
 
