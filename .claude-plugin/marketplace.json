@@ -121,7 +121,7 @@
         "source": "git-subdir",
         "url": "https://github.com/estevanhernandez-stack-ed/vibe-wrap",
         "path": "plugins/vibe-wrap",
-        "ref": "v0.4.0"
+        "ref": "v0.4.1"
       }
     },
     {
