@@ -56,9 +56,9 @@ Family-wide, before any lane runs. The review should not start on a baseline nob
    vibe-glow needed descriptions quoted first.*
 4. **Fix K1 now.** The one fix that does not wait for triage, because it is a shipped load failure.
    The draft aimed this at thesis-engine; the validator run moved it to vibe-wrap. The fix is on
-   vibe-wrap main. Tagging `v0.4.1` and promoting it wait for Este's word, since the release he
-   approved was a different plugin's. Replies on thesis-engine issues #1 and #2 are public and also
-   wait for his word, with the text shown first.
+   vibe-wrap main. *Done 2026-12-01 on Este's word: `v0.4.1` tagged and promoted to stable
+   (vibe-plugins #18), with a clean-config install showing all seven skills.* Replies on
+   thesis-engine issues #1 and #2 are public and wait for his word, with the text shown first.
 5. **Run every test suite at main** and record pass, fail and flake counts. Known going in: vibe-test
    is a pnpm workspace, and its `runtime-flow` integration test flaked once on 2026-10-17.
 6. **Run the marketplace gate strict.** `python scripts/marketplace_gate.py --paths-severity fail`

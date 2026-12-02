@@ -63,6 +63,6 @@ Numbered B, to keep them apart from the plan's K list. All go to triage as known
 
 ## Still red at the exit gate
 
-- **vibe-wrap `v0.4.0` on stable** fails the validator. The fix is on main; the `v0.4.1` tag and
-  promotion wait for Este.
+- ~~**vibe-wrap `v0.4.0` on stable** fails the validator.~~ Closed the same day: `v0.4.1` tagged and
+  promoted (vibe-plugins #18). Stable now passes the validator.
 - **Four plugins fail the strict gate** on personal paths (B9). Carried into triage.
