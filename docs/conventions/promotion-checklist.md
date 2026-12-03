@@ -33,7 +33,7 @@ Re-verified on 2026-12-01 with a strict local run (`--paths-severity fail`, deny
 
 | Plugin (pinned 2026-12-01) | Findings | Pinned when first listed |
 |---|---|---|
-| vibe-cartographer v1.13.2 | `skills/evolve-cart/SKILL.md:26` | v1.10.1 |
+| ~~vibe-cartographer~~ | ~~`skills/evolve-cart/SKILL.md:26`~~: **cleared in v1.13.3** (2026-12-02): gate passes strict | |
 | ~~vibe-test~~ | ~~8 findings~~ — **cleared in vibe-test-v0.3.0** (2026-06-09, same day): gate passes strict | |
 | vibe-taker v0.2.1 | `skills/guide/references/error-contract.md:90` | v0.1.2 |
 | ~~vibe-walk~~ | ~~1 finding~~ — **cleared in v0.3.0** (2026-06-09, same day) | |
