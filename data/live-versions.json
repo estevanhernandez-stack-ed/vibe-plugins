@@ -3,7 +3,7 @@
   "products": {
     "626-mod-launcher": {
       "repo": "estevanhernandez-stack-ed/626-mod-launcher",
-      "version": "v0.28.3",
+      "version": "v0.29.0",
       "source": "release"
     },
     "Celestia3": {
@@ -13,9 +13,9 @@
     },
     "ROROROblox": {
       "repo": "estevanhernandez-stack-ed/ROROROblox",
-      "version": "v1.42.0.0",
+      "version": "v1.42.1.0",
       "source": "release",
-      "latest_tag": "v1.42.1.0"
+      "latest_tag": "v1.42.2.0"
     },
     "Sanduhr_f-r_Claude": {
       "repo": "estevanhernandez-stack-ed/Sanduhr_f-r_Claude",
