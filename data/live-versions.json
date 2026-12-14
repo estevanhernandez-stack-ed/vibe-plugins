@@ -18,7 +18,7 @@
     },
     "Sanduhr_f-r_Claude": {
       "repo": "estevanhernandez-stack-ed/Sanduhr_f-r_Claude",
-      "version": "v2.50.0-mac",
+      "version": "v2.51.0-mac",
       "source": "release",
       "latest_tag": "v5.0.0"
     },
@@ -29,7 +29,7 @@
     },
     "Ur-OCR": {
       "repo": "estevanhernandez-stack-ed/Ur-OCR",
-      "version": "v0.4.0",
+      "version": "v0.5.1",
       "source": "release"
     },
     "rororo-ur-afk": {
