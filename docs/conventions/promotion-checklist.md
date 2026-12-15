@@ -49,8 +49,8 @@ The gate's `frontmatter` check fails a plugin whose Markdown frontmatter a stric
 
 | Plugin (pinned 2026-12-15) | Findings | Fixed on `main` |
 |---|---|---|
-| vibe-cartographer v1.13.3 | `skills/coder-voice/cutters/{bret-victor,carmack,dhh,julia-evans}.md:5` | 2026-12-15 |
-| thesis-engine v0.2.3 | `commands/run.md:4` | 2026-12-15 |
+| ~~vibe-cartographer~~ | ~~`skills/coder-voice/cutters/{bret-victor,carmack,dhh,julia-evans}.md:5`~~: **cleared in v1.13.4** (2026-12-15): gate passes strict | |
+| ~~thesis-engine~~ | ~~`commands/run.md:4`~~: **cleared in v0.2.4** (2026-12-15): gate passes strict | |
 | ~~vibe-glow~~ | ~~`commands/identity.md:2`, `commands/wave.md:2`~~: **cleared in v0.2.1** (2026-12-15): gate passes strict | |
 
 When this table is empty: remove `--frontmatter-severity warn` from the workflow and delete this section.
