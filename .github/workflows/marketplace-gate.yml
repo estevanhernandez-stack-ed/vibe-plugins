@@ -81,4 +81,4 @@ jobs:
         # lives in docs/conventions/promotion-checklist.md. FLIP THIS TO THE
         # DEFAULT (fail) when the list is empty — a permanently-red gate
         # trains everyone to ignore it.
-        run: python scripts/marketplace_gate.py --paths-severity warn
+        run: python scripts/marketplace_gate.py --paths-severity warn --frontmatter-severity warn
