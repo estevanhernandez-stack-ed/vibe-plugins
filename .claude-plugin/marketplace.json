@@ -102,7 +102,7 @@
         "source": "git-subdir",
         "url": "https://github.com/estevanhernandez-stack-ed/Vibe-Walk",
         "path": "plugins/vibe-walk",
-        "ref": "v0.3.0"
+        "ref": "v0.3.1"
       }
     },
     {
