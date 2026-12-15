@@ -74,11 +74,7 @@ jobs:
           # redacts denylist matches in its output, so terms never reach the
           # public job log.
           MARKETPLACE_GATE_DENYLIST: ${{ secrets.MARKETPLACE_GATE_DENYLIST }}
-        # --paths-severity warn: 15 personal-path findings shipped in pre-gate
-        # tags across 6 plugins (fixtures/docstrings/dogfood docs — zero
-        # tenant-term hits). Denylist terms still hard-fail. Each of those
-        # plugins scrubs its paths on its next release; the burn-down list
-        # lives in docs/conventions/promotion-checklist.md. FLIP THIS TO THE
-        # DEFAULT (fail) when the list is empty — a permanently-red gate
-        # trains everyone to ignore it.
-        run: python scripts/marketplace_gate.py --paths-severity warn
+        # Every check runs at its strict default. The two warn flags the script
+        # offers (--paths-severity, --frontmatter-severity) are for a burn-down
+        # list; both lists emptied on 2026-12-15.
+        run: python scripts/marketplace_gate.py
