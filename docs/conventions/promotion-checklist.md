@@ -11,7 +11,7 @@ Every ref bump, in order:
 1. **Linear flow held.** The work shipped on the solo repo's main first, got tagged there, and only then does the ref move here. Never edit the manifest and the solo repo in parallel.
 2. **Verify by commit position, not tag name.** Before bumping: the tag's commit is on the default branch, `plugin.json` version at the tag equals the tag number (prefix-stripped; vibe-test and vibe-sec use `<plugin>-vX.Y.Z`). The mislabeled Vibe-Doc v1.0.0 stray tag (deleted 2026-06-01) is the incident this row encodes. *(Gate checks: ref-resolution, version-coherence.)*
 3. **Run the gate before committing the bump.** `python scripts/marketplace_gate.py --only <plugin>` locally (set `MARKETPLACE_GATE_DENYLIST` from the environment, never from a file). CI re-runs the full gate on the push, on ubuntu + windows.
-4. **No leaks in the shipped subtree.** Tenant/denylist terms are an absolute block — no warn tier, no exceptions (the thesis-engine v0.2.2 class). Personal-path shapes (`C:\Users\<name>`, `/Users/<name>/`, `/home/<name>/`) block new content; see the burn-down section for the pre-gate residue. *(Gate check: leak-lint.)*
+4. **No leaks in the shipped subtree.** Tenant/denylist terms are an absolute block — no warn tier, no exceptions (the thesis-engine v0.2.2 class). Personal-path shapes (`C:\Users\<name>`, `/Users/<name>/`, `/home/<name>/`) block too. *(Gate check: leak-lint.)*
 5. **Every registry reference in shipped docs must exist.** `npx <pkg>` / `npm install <pkg>` / `pip install <pkg>` in shipped SKILLs, commands, and READMEs must resolve on its registry — the `npx vibe-doc` 404 / name-squat class, caught again as a residual the same day the gate was built (fixed as vibe-doc v0.8.2). *(Gate check: registry-refs.)*
 6. **Contract-change releases ship migration notes (GAP-22).** If the release changes any state/artifact schema a user's app may hold on disk (`.vibe-*/` state files, emitted artifacts, handshake files): the CHANGELOG carries a migration note, emitted state files carry a version stamp, and the plugin's vitals (or equivalent) gains a stale-state check. vibe-test's migration dispatcher (`src/state/migrations/`) is the in-family reference implementation to copy. Readers read both old and new locations/shapes for one minor cycle before writers migrate (the data-home rule, applied user-side).
 7. **Cross-plugin seams re-verified.** If the release touches an artifact another plugin reads (covered-surfaces, findings.jsonl, breadcrumbs), the consuming side's contract test runs against the REAL emitted artifact before the bump — the GAP-07 lesson: both plugins' own suites stayed green for months while the seam between them was broken. Seam schemas become core-owned in plugin-core Phase 2 (see the spec-bank amendment).
@@ -21,27 +21,10 @@ Every ref bump, in order:
 ## Gate severity model
 
 - **Denylist (tenant) terms:** FAIL, always, everywhere. The terms live only in the `MARKETPLACE_GATE_DENYLIST` env var / repo secret — never committed, and redacted in gate output (`[denylist#N]`), because committing the list to this public repo would recreate the leak it guards against.
-- **Personal-path shapes:** FAIL by default (`--paths-severity fail`). CI currently runs `--paths-severity warn` because 15 findings shipped in pre-gate tags (below). When the burn-down list is empty, remove the flag from the workflow so CI uses the strict default.
+- **Personal-path shapes:** FAIL by default (`--paths-severity fail`). CI runs the strict default since 2026-12-15, when the last of 15 findings from pre-gate tags was replaced on stable.
 - **Frontmatter a strict YAML parser rejects:** FAIL by default (`--frontmatter-severity fail`). The Claude plugin directory parses the frontmatter of every Markdown file in the plugin folder and refuses the plugin on the first bad one. CI runs the strict default since 2026-12-15, when the last three stable tags that carried such files were replaced. The check is a lint of one-line value shapes, not a YAML parser, and uses the same rules as each solo repo's `scripts/check-plugin.js`.
 - **Registry lookups that error without a 404:** WARN, not FAIL — an inconclusive network lookup must not block a promotion.
 - **Drift (commits ahead of the pin):** informational only. Drift is the stable channel working as designed; *unreleased fixes* sitting in that drift are a vibe-launch concern (GAP-04), not a gate failure.
-
-## Burn-down: pre-gate personal-path findings (2026-06-09 baseline, re-verified 2026-12-01)
-
-All username-path class, zero tenant-term hits, verified at the pinned tags. Each plugin scrubs its rows in its next release, whatever that release is; strike rows here as they clear.
-
-Re-verified on 2026-12-01 with a strict local run (`--paths-severity fail`, denylist unset): the same six rows in the same four plugins, at the same line numbers. "Its next release, whatever that release is" did not happen: the four have shipped 5, 2, 1 and 4 tagged releases since (cartographer, taker, insights, prompt) without scrubbing. The December family review carries the six rows as known findings.
-
-| Plugin (pinned 2026-12-01) | Findings | Pinned when first listed |
-|---|---|---|
-| ~~vibe-cartographer~~ | ~~`skills/evolve-cart/SKILL.md:26`~~: **cleared in v1.13.3** (2026-12-02): gate passes strict | |
-| ~~vibe-test~~ | ~~8 findings~~ — **cleared in vibe-test-v0.3.0** (2026-06-09, same day): gate passes strict | |
-| ~~vibe-taker~~ | ~~`skills/guide/references/error-contract.md:90`~~: **cleared in v0.2.2** (2026-12-15): gate passes strict | |
-| ~~vibe-walk~~ | ~~1 finding~~ — **cleared in v0.3.0** (2026-06-09, same day) | |
-| ~~vibe-insights~~ | ~~`tests/test_ingest.py:13`~~: **cleared in v0.4.1** (2026-12-02): gate passes strict | |
-| ~~vibe-prompt~~ | ~~`tests/schemas/test_back_compat_v06_artifacts.py:163,165,168`~~: **cleared in v0.8.4** (2026-12-15): gate passes strict | |
-
-When this table is empty: flip the workflow to strict (`--paths-severity` flag removed) and delete this section.
 
 ## Honesty cap
 
