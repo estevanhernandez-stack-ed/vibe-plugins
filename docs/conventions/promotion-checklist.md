@@ -22,7 +22,7 @@ Every ref bump, in order:
 
 - **Denylist (tenant) terms:** FAIL, always, everywhere. The terms live only in the `MARKETPLACE_GATE_DENYLIST` env var / repo secret — never committed, and redacted in gate output (`[denylist#N]`), because committing the list to this public repo would recreate the leak it guards against.
 - **Personal-path shapes:** FAIL by default (`--paths-severity fail`). CI currently runs `--paths-severity warn` because 15 findings shipped in pre-gate tags (below). When the burn-down list is empty, remove the flag from the workflow so CI uses the strict default.
-- **Frontmatter a strict YAML parser rejects:** FAIL by default (`--frontmatter-severity fail`). The Claude plugin directory parses the frontmatter of every Markdown file in the plugin folder and refuses the plugin on the first bad one. CI currently runs `--frontmatter-severity warn` because three stable tags carry such files (below). The check is a lint of one-line value shapes, not a YAML parser, and uses the same rules as each solo repo's `scripts/check-plugin.js`.
+- **Frontmatter a strict YAML parser rejects:** FAIL by default (`--frontmatter-severity fail`). The Claude plugin directory parses the frontmatter of every Markdown file in the plugin folder and refuses the plugin on the first bad one. CI runs the strict default since 2026-12-15, when the last three stable tags that carried such files were replaced. The check is a lint of one-line value shapes, not a YAML parser, and uses the same rules as each solo repo's `scripts/check-plugin.js`.
 - **Registry lookups that error without a 404:** WARN, not FAIL — an inconclusive network lookup must not block a promotion.
 - **Drift (commits ahead of the pin):** informational only. Drift is the stable channel working as designed; *unreleased fixes* sitting in that drift are a vibe-launch concern (GAP-04), not a gate failure.
 
@@ -42,18 +42,6 @@ Re-verified on 2026-12-01 with a strict local run (`--paths-severity fail`, deny
 | vibe-prompt v0.8.3 | `tests/schemas/test_back_compat_v06_artifacts.py:163,165,168` | v0.7.1 |
 
 When this table is empty: flip the workflow to strict (`--paths-severity` flag removed) and delete this section.
-
-## Burn-down: frontmatter a strict YAML parser rejects (2026-12-15 baseline)
-
-The gate's `frontmatter` check fails a plugin whose Markdown frontmatter a strict YAML parser rejects. The Claude plugin directory refused two plugins on this on 2026-12-15, and the first full gate run found a third. All three are fixed on their default branch; the stable tags still carry the old files. CI runs `--frontmatter-severity warn` until the three tags are replaced. A local promotion run stays strict.
-
-| Plugin (pinned 2026-12-15) | Findings | Fixed on `main` |
-|---|---|---|
-| ~~vibe-cartographer~~ | ~~`skills/coder-voice/cutters/{bret-victor,carmack,dhh,julia-evans}.md:5`~~: **cleared in v1.13.4** (2026-12-15): gate passes strict | |
-| ~~thesis-engine~~ | ~~`commands/run.md:4`~~: **cleared in v0.2.4** (2026-12-15): gate passes strict | |
-| ~~vibe-glow~~ | ~~`commands/identity.md:2`, `commands/wave.md:2`~~: **cleared in v0.2.1** (2026-12-15): gate passes strict | |
-
-When this table is empty: remove `--frontmatter-severity warn` from the workflow and delete this section.
 
 ## Honesty cap
 
