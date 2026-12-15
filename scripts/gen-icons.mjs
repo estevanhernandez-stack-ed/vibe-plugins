@@ -23,6 +23,9 @@ const GLYPHS = {
   'vibe-prompt': `<path d="M5.5 7.5l4.8 4.5-4.8 4.5"/><path d="M13 16.5h5.5" stroke="${MAGENTA}"/>`,
   'vibe-lingual': `<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-8.5L7 19v-3.5H5A1.5 1.5 0 0 1 3.5 14V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M7.8 12.7l1.5-4.2 1.5 4.2M8.2 11.4h2.2"/><path d="M13.8 11.3c.8-1.9 2.5-1.9 3.3 0" stroke="${MAGENTA}"/>`,
   'vibe-access': `<path d="M16 5.5h3.5v13H16"/><path d="M4 7h5.5"/><path d="M4 12h6.5"/><path d="M4 17h5.5"/><circle cx="13.5" cy="12" r="1.7" fill="${MAGENTA}" stroke="none"/>`,
+  'vibe-glow': `<path d="M10.5 6l1.4 5.6 5.6 1.9-5.6 1.9-1.4 5.6-1.4-5.6-5.6-1.9 5.6-1.9z"/><path d="M18.5 3.5v4M16.5 5.5h4" stroke="${MAGENTA}"/>`,
+  'vibe-runbook': `<circle cx="6" cy="6.5" r="1.6"/><circle cx="6" cy="12" r="1.6"/><path d="M6 8.1v2.3"/><path d="M11 6.5h8.5M11 12h8.5M11 17.5h5.5"/><path d="M4.4 17.4l1.5 1.5 2.9-3.2" stroke="${MAGENTA}"/>`,
+  'vibe-recall': `<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L20.5 20.5"/><circle cx="10.5" cy="10.5" r="1.9" fill="${MAGENTA}" stroke="none"/>`,
 };
 
 const HEX = 'M48 7 L83 27.5 V68.5 L48 89 L13 68.5 V27.5 Z';
