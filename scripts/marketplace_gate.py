@@ -33,6 +33,13 @@ For every entry in .claude-plugin/marketplace.json this script runs:
                          cached per run; placeholder tokens are skipped.
   g. drift             — informational, never blocking: commits on the default
                          branch ahead of the pinned tag (gh compare API).
+  h. frontmatter       — the frontmatter of every Markdown file in the
+                         shipped subtree must hold only values a strict
+                         YAML parser accepts (the plugin-directory-refusal
+                         class). The Claude plugin directory parses them
+                         all. A lint of one-line value shapes, not a YAML
+                         parser; same rules as each solo repo's
+                         scripts/check-plugin.js.
 
 Before any of that, each entry's shape is validated (manifest-entry): source
 type must be `url` or `git-subdir` (the `github` type is banned — it resolves
@@ -585,6 +592,174 @@ def check_leaks(
 
 
 # -----------------------------------------------------------------------------
+# Check h — frontmatter
+# -----------------------------------------------------------------------------
+
+FM_KEY_RE = re.compile(r"^([A-Za-z0-9_.-]+):(?:\s+(.*)|\s*)$")
+FM_COLON_RE = re.compile(r":(\s|$)")
+FM_BLOCK_RE = re.compile(r"^[>|][+-]?[1-9]?[+-]?\s*(#.*)?$")
+FM_SINGLE_RE = re.compile(r"^'(?:[^']|'')*'\s*(#.*)?$")
+FM_DASH_RE = re.compile(r"^-(\s|$)")
+FM_SKIP_DIRS = {".git", "node_modules"}
+
+
+def _flow_problem(val: str) -> str | None:
+    """A flow sequence or mapping that closes on its line must end the value."""
+    depth = 0
+    quote = ""
+    prev = ""
+    i = 0
+    while i < len(val):
+        ch = val[i]
+        if quote:
+            if quote == '"' and ch == "\\":
+                i += 2
+                continue
+            if ch == quote:
+                quote = ""
+                prev = ch
+            i += 1
+            continue
+        if ch in "\"'" and prev in ("[", "{", ",", ":"):
+            quote = ch
+            i += 1
+            continue
+        if ch in "[{":
+            depth += 1
+        elif ch in "]}":
+            depth -= 1
+            if depth == 0:
+                break
+        if ch != " ":
+            prev = ch
+        i += 1
+    if i >= len(val):
+        return None  # not closed on this line: it may continue on the next
+    rest = val[i + 1:].strip()
+    if rest and not rest.startswith("#"):
+        return f'text after the closing "{val[i]}" (quote the whole value)'
+    return None
+
+
+def frontmatter_value_problem(val: str) -> str | None:
+    """Why a strict YAML parser rejects this one-line value, or None.
+
+    The same rules as scripts/check-plugin.js in each solo repo. Keep the two
+    in step.
+    """
+    if not val:
+        return None
+    c = val[0]
+    if c == '"':
+        i = 1
+        while i < len(val):
+            if val[i] == "\\":
+                i += 2
+                continue
+            if val[i] == '"':
+                break
+            i += 1
+        if i >= len(val):
+            return "unterminated double-quoted string"
+        rest = val[i + 1:].strip()
+        if rest and not rest.startswith("#"):
+            return 'unescaped inner double quote (escape as \\")'
+        return None
+    if c == "'":
+        if FM_SINGLE_RE.match(val):
+            return None
+        return "malformed single-quoted string (double inner ' as '')"
+    if c in "[{":
+        return _flow_problem(val)
+    if c in "@`*%!" or FM_DASH_RE.match(val):
+        return f'value starts with "{c}", which YAML reserves (quote the value)'
+    if c in ">|":
+        if FM_BLOCK_RE.match(val):
+            return None
+        return f'text on the same line as the block scalar marker "{c}"'
+    if c != "&" and val != "~" and FM_COLON_RE.search(val):
+        return 'plain scalar contains ": " (quote the value)'
+    return None
+
+
+def frontmatter_problems(text: str) -> list[str]:
+    """Problems in a Markdown file's frontmatter, as "line N: key: reason".
+
+    A file that opens with "---" but holds no "key:" line first is a rule, not
+    frontmatter, and yields nothing.
+    """
+    lines = text.lstrip("\ufeff").replace("\r\n", "\n").split("\n")
+    if not lines or lines[0].rstrip() != "---":
+        return []
+    end = next((i for i in range(1, len(lines)) if lines[i].rstrip() == "---"), -1)
+    if end < 0:
+        return []
+    content = [ln for ln in lines[1:end] if ln.strip() and not ln.lstrip().startswith("#")]
+    if not content or not FM_KEY_RE.match(content[0]):
+        return []
+    problems: list[str] = []
+    key = ""
+    plain = False
+    for i in range(1, end):
+        line = lines[i]
+        if re.match(r"^[ ]*\t", line):
+            problems.append(f"line {i + 1}: tab indentation in frontmatter")
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = FM_KEY_RE.match(line)
+        if m:
+            key = m.group(1)
+            val = (m.group(2) or "").strip()
+            plain = bool(val) and val[0] not in ">|\"'[{&!"
+            reason = frontmatter_value_problem(val)
+            if reason:
+                problems.append(f"line {i + 1}: {key}: {reason}")
+        elif line[:1].isspace() and key and plain and FM_COLON_RE.search(line.strip()):
+            problems.append(
+                f'line {i + 1}: {key}: continuation line of a plain scalar contains ": "'
+            )
+    return problems
+
+
+def check_frontmatter(report: PluginReport, subtree: Path, severity: str = "fail") -> None:
+    """Strict-YAML lint of every Markdown file's frontmatter in the subtree.
+
+    The Claude plugin directory parses them all and refuses the plugin on the
+    first file a strict parser rejects (vibe-cartographer and thesis-engine,
+    2026-12-15). Stdlib only, so the rules are a lint, not a YAML parser: they
+    cover the one-line value shapes that have shipped broken.
+    """
+    files = [
+        p for p in sorted(subtree.rglob("*.md"))
+        if p.is_file() and not FM_SKIP_DIRS.intersection(p.relative_to(subtree).parts)
+    ]
+    findings: list[str] = []
+    for file in files:
+        rel = file.relative_to(subtree).as_posix()
+        try:
+            text = file.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            findings.append(f"{rel}: unreadable ({exc})")
+            continue
+        findings.extend(f"{rel}: {p}" for p in frontmatter_problems(text))
+    if not findings:
+        report.add("frontmatter", PASS, f"{len(files)} Markdown files scanned, 0 findings")
+        return
+    status = FAIL if severity == "fail" else WARN
+    tier_note = (
+        "" if status == FAIL
+        else " [frontmatter-severity=warn: non-blocking until the burn-down list clears]"
+    )
+    report.add(
+        "frontmatter",
+        status,
+        f"{len(findings)} finding(s) across {len(files)} Markdown files{tier_note}:",
+        *findings[:50],
+        *([f"... and {len(findings) - 50} more"] if len(findings) > 50 else []),
+    )
+
+
+# -----------------------------------------------------------------------------
 # Check f — registry existence
 # -----------------------------------------------------------------------------
 
@@ -831,6 +1006,7 @@ def gate_plugin(
     skip_clone: bool,
     skip_registry: bool,
     paths_severity: str = "fail",
+    frontmatter_severity: str = "fail",
 ) -> PluginReport:
     source = entry.get("source") if isinstance(entry.get("source"), dict) else {}
     problems = validate_entry(entry)
@@ -844,7 +1020,7 @@ def gate_plugin(
         report.add("manifest-entry", FAIL, *problems)
         for name in (
             "ref-resolution", "clone", "manifest", "version-coherence",
-            "leak-lint", "registry-refs",
+            "leak-lint", "frontmatter", "registry-refs",
         ):
             report.add(name, SKIP, "manifest entry invalid")
         return report
@@ -853,10 +1029,10 @@ def gate_plugin(
     ref_ok = check_ref_resolution(report, gh)
 
     if skip_clone:
-        for name in ("clone", "manifest", "version-coherence", "leak-lint", "registry-refs"):
+        for name in ("clone", "manifest", "version-coherence", "leak-lint", "frontmatter", "registry-refs"):
             report.add(name, SKIP, "--skip-clone")
     elif not ref_ok:
-        for name in ("clone", "manifest", "version-coherence", "leak-lint", "registry-refs"):
+        for name in ("clone", "manifest", "version-coherence", "leak-lint", "frontmatter", "registry-refs"):
             report.add(name, SKIP, "ref did not resolve")
     else:
         tmpdir = Path(tempfile.mkdtemp(prefix=f"mkgate-{report.name}-"))
@@ -872,16 +1048,18 @@ def gate_plugin(
                     )
                     report.add("version-coherence", SKIP, "no subtree")
                     report.add("leak-lint", SKIP, "no subtree")
+                    report.add("frontmatter", SKIP, "no subtree")
                     report.add("registry-refs", SKIP, "no subtree")
                 else:
                     check_manifest_and_version(report, subtree)
                     check_leaks(report, subtree, denylist, paths_severity)
+                    check_frontmatter(report, subtree, frontmatter_severity)
                     if skip_registry:
                         report.add("registry-refs", SKIP, "--skip-registry")
                     else:
                         check_registry_refs(report, subtree, npm)
             else:
-                for name in ("manifest", "version-coherence", "leak-lint", "registry-refs"):
+                for name in ("manifest", "version-coherence", "leak-lint", "frontmatter", "registry-refs"):
                     report.add(name, SKIP, "clone failed")
         finally:
             force_rmtree(tmpdir)
@@ -904,9 +1082,9 @@ def print_report(report: PluginReport) -> None:
 def print_summary(reports: list[PluginReport]) -> None:
     columns = [
         "ref-resolution", "clone", "manifest", "version-coherence",
-        "leak-lint", "registry-refs",
+        "leak-lint", "frontmatter", "registry-refs",
     ]
-    headers = ["plugin", "ref", "tag", "clone", "manifest", "version", "leaks", "registry", "drift", "result"]
+    headers = ["plugin", "ref", "tag", "clone", "manifest", "version", "leaks", "frontmatter", "registry", "drift", "result"]
     rows: list[list[str]] = []
     for r in reports:
         row = [r.name, r.ref]
@@ -960,6 +1138,16 @@ def main(argv: list[str] | None = None) -> int:
             "Denylist terms always fail regardless. CI runs warn until the "
             "pre-gate burn-down list in docs/conventions/"
             "promotion-checklist.md clears."
+        ),
+    )
+    parser.add_argument(
+        "--frontmatter-severity",
+        choices=("fail", "warn"),
+        default="fail",
+        help=(
+            "severity of frontmatter findings (default: fail). CI runs warn "
+            "until the tags in the frontmatter burn-down list in "
+            "docs/conventions/promotion-checklist.md are replaced."
         ),
     )
     args = parser.parse_args(argv)
@@ -1034,6 +1222,7 @@ def main(argv: list[str] | None = None) -> int:
             skip_clone=args.skip_clone,
             skip_registry=args.skip_registry,
             paths_severity=args.paths_severity,
+            frontmatter_severity=args.frontmatter_severity,
         )
         print_report(report)
         reports.append(report)

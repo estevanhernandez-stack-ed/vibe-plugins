@@ -282,6 +282,82 @@ class LeakLintTests(unittest.TestCase):
         self.assertEqual(check.evidence[-1], "... and 10 more")
 
 
+class FrontmatterTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.subtree = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, rel, text):
+        p = self.subtree / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+
+    def lint(self, severity="fail"):
+        r = report()
+        gate.check_frontmatter(r, self.subtree, severity)
+        return r.get("frontmatter")
+
+    def test_clean_frontmatter_passes(self):
+        self.write(
+            "commands/run.md",
+            '---\ndescription: Run it\nargument-hint: "[--a NAME] [--b]"\n'
+            "allowed-tools: [Read, Write]\n---\nbody\n",
+        )
+        self.write("skills/x/SKILL.md", "---\nname: x\ndescription: >-\n  Use when: asked.\n---\n")
+        self.assertEqual(self.lint().status, gate.PASS)
+
+    def test_text_after_a_closed_flow_sequence_fails(self):
+        # The thesis-engine v0.2.3 shape.
+        self.write("commands/run.md", "---\ndescription: Run\nargument-hint: [--a NAME] [--b]\n---\n")
+        check = self.lint()
+        self.assertEqual(check.status, gate.FAIL)
+        self.assertIn("commands/run.md: line 3: argument-hint", check.evidence[1])
+
+    def test_colon_in_a_plain_value_fails_outside_skills_and_commands(self):
+        # The vibe-cartographer v1.13.3 shape: a reference file deep in a skill.
+        self.write(
+            "skills/voice/cutters/a.md",
+            "---\nname: a\nmodeled_after: Someone. Source corpus: essays, talks.\n---\n",
+        )
+        check = self.lint()
+        self.assertEqual(check.status, gate.FAIL)
+        self.assertIn("line 3: modeled_after", check.evidence[1])
+
+    def test_reserved_first_character_and_continuation_fail(self):
+        self.write("a.md", "---\nname: @handle\n---\n")
+        self.write("b.md", "---\ndescription: Use this when\n  the user asks. Example: foo\n---\n")
+        self.write("c.md", "---\ndescription: > folded text\n---\n")
+        check = self.lint()
+        self.assertEqual(check.status, gate.FAIL)
+        self.assertEqual(len(check.evidence) - 1, 3)
+
+    def test_a_rule_is_not_frontmatter(self):
+        self.write("notes.md", "---\n\nSome prose: with a colon, and [a] [b].\n\n---\n")
+        self.write("plain.md", "# Title\n\nkey: value: more\n")
+        self.assertEqual(self.lint().status, gate.PASS)
+
+    def test_quoted_values_pass(self):
+        self.write(
+            "a.md",
+            "---\nname: a\nmodeled_after: 'Someone. Source corpus: essays, \"talks\".'\n"
+            'hint: "say: \\"hi\\""\nurl: http://example.com/a\n---\n',
+        )
+        self.assertEqual(self.lint().status, gate.PASS)
+
+    def test_warn_severity_does_not_fail(self):
+        self.write("commands/run.md", "---\ndescription: Run\nargument-hint: [--a] [--b]\n---\n")
+        check = self.lint(severity="warn")
+        self.assertEqual(check.status, gate.WARN)
+        self.assertIn("frontmatter-severity=warn", check.evidence[0])
+
+    def test_node_modules_is_skipped(self):
+        self.write("node_modules/pkg/README.md", "---\nname: bad: value\n---\n")
+        self.assertEqual(self.lint().status, gate.PASS)
+
+
 class RegistryRefExtractionTests(unittest.TestCase):
     def test_code_contexts_only(self):
         md = (
