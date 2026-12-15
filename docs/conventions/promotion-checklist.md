@@ -36,7 +36,7 @@ Re-verified on 2026-12-01 with a strict local run (`--paths-severity fail`, deny
 |---|---|---|
 | ~~vibe-cartographer~~ | ~~`skills/evolve-cart/SKILL.md:26`~~: **cleared in v1.13.3** (2026-12-02): gate passes strict | |
 | ~~vibe-test~~ | ~~8 findings~~ — **cleared in vibe-test-v0.3.0** (2026-06-09, same day): gate passes strict | |
-| vibe-taker v0.2.1 | `skills/guide/references/error-contract.md:90` | v0.1.2 |
+| ~~vibe-taker~~ | ~~`skills/guide/references/error-contract.md:90`~~: **cleared in v0.2.2** (2026-12-15): gate passes strict | |
 | ~~vibe-walk~~ | ~~1 finding~~ — **cleared in v0.3.0** (2026-06-09, same day) | |
 | ~~vibe-insights~~ | ~~`tests/test_ingest.py:13`~~: **cleared in v0.4.1** (2026-12-02): gate passes strict | |
 | vibe-prompt v0.8.3 | `tests/schemas/test_back_compat_v06_artifacts.py:163,165,168` | v0.7.1 |
