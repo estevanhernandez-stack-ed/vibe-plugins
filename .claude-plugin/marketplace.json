@@ -17,12 +17,12 @@
     },
     {
       "name": "vibe-doc",
-      "description": "AI-powered documentation gap analyzer. Scans your codebase, classifies your project, identifies missing technical documentation, and generates professional docs from your existing artifacts.",
+      "description": "Documentation gap analyzer. Scans your codebase, classifies your project, finds missing technical docs, and scaffolds them from your existing artifacts for Claude to fill in with you.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/estevanhernandez-stack-ed/Vibe-Doc",
         "path": "packages/vibe-doc",
-        "ref": "v0.8.2"
+        "ref": "v0.8.3"
       }
     },
     {
