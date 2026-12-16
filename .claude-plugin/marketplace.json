@@ -176,12 +176,12 @@
     },
     {
       "name": "vibe-recall",
-      "description": "Surface prior art from your own repos while you spec the next one. Indexes an estate root into a shallow card per repo (symbol names, dependency names, entrypoint paths, claim and gotcha strings from README and CLAUDE.md, never a file body), ranks the cards against a phrase or a spec file, and verifies a hit at current HEAD before it claims anything. Honest zero-hit. Tenant walls are yours to configure and never silently dropped. It never writes code and never edits a repo it indexes; a real hit hands off to /vibe-recall:brief for a verified write-up and then to vibe-taker to move the code. A UserPromptSubmit hook surfaces a one-line prior-art banner when a prompt reads like build intent and the index has something to say.",
+      "description": "Surface prior art from your own repos while you spec the next one. Indexes an estate root into a shallow card per repo (symbol names, dependency names, entrypoint paths, claim and gotcha strings from README and CLAUDE.md, never a file body), ranks the cards against a phrase or a spec file, and verifies a hit at current HEAD before it claims anything. Honest zero-hit. Tenant walls are yours to configure and never silently dropped. It never writes code and never edits a repo it indexes; a real hit hands off to /vibe-recall:brief for a verified write-up and then to vibe-taker to move the code. A UserPromptSubmit hook surfaces a short prior-art banner when a prompt reads like build intent and the index has something to say.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/estevanhernandez-stack-ed/Vibe-Recall",
         "path": "plugins/vibe-recall",
-        "ref": "v0.1.4"
+        "ref": "v0.1.5"
       }
     }
   ]
