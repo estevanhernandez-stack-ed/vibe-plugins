@@ -136,12 +136,12 @@
     },
     {
       "name": "vibe-lingual",
-      "description": "Localize your app's UI without corrupting its logic. Scans every user-facing string by kind — JSX text, placeholder, aria-label, title, alt, toast, locale-sensitive date — and emits a six-block readiness brief; audits the stack for the gotchas that bite i18n retrofits (firebase-admin in SSR, structural-vs-presentational Intl, the timeZone decision, RTL surfaces, dynamic-route guard globs); then runs a confidence-routed extract -> wire -> translate -> guard loop that mutates only with per-file backups and idempotent re-runs. Per-site routing means a heavy mixed component extracts its clean strings while genuinely-ambiguous sites stay inline. Deep on next-intl + App Router — cookie-driven locale, catalog parity guard, jsx-no-literals ratchet, ESM jest patch — with a real adapter seam that reports an honest not-yet-implemented for the rest instead of mishandling them. Dogfooded end-to-end on Celestia3: ~67 components / 720 UI strings localized with the app's own test suite staying green.",
+      "description": "Localize your app's UI without corrupting its logic. Scans every user-facing string by kind (JSX or XAML text, placeholder, aria-label, title, alt, toast, locale-sensitive date) and writes a six-block readiness brief. Then runs the writer for your stack, with a dry run first, a backup for every changed file, a rollback, and re-runs that change nothing. Three writers: next-intl for the Next.js App Router (an audit for retrofit gotchas, a confidence-routed extract, a catalog parity guard, a jsx-no-literals ratchet), wpf-resx for WPF (x:Static references, Strings.resx and a public Strings class that builds with dotnet build), and winui-resw for WinUI 3 (x:Uid keys and Resources.resw). Any other stack gets an honest not-yet-implemented. Each writer was run on a real app, with a build before and after on the desktop ones: Celestia3, RoRoRo and 626 Mod Launcher.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/estevanhernandez-stack-ed/Vibe-Lingual",
         "path": "plugins/vibe-lingual",
-        "ref": "v0.1.1"
+        "ref": "v0.2.0"
       }
     },
     {
