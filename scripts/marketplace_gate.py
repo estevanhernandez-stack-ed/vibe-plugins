@@ -83,6 +83,7 @@ only — skipped under --skip-registry).
 from __future__ import annotations
 
 import argparse
+import codecs
 import json
 import os
 import re
@@ -107,13 +108,28 @@ MANIFEST_PATH = REPO_ROOT / ".claude-plugin" / "marketplace.json"
 # repo URL containing it) are not leaks.
 PUBLIC_HANDLE = "estevanhernandez-stack-ed"
 
-# Text files the leak lint inspects inside the shipped subtree.
+# The leak lint inspects every text file in the shipped subtree, whatever its
+# name: dot-files and files with no suffix ship like any other. These suffixes
+# are always read as text (undecodable bytes replaced). Any other file is read
+# when it is not a listed binary suffix and its head looks like UTF-8 text.
 TEXT_EXTENSIONS = {".md", ".json", ".py", ".js", ".ts", ".yml", ".yaml", ".txt"}
 
-# Absolute personal-path shapes. The Windows pattern allows one-or-more
-# backslashes so JSON-escaped paths (C:\\Users\\name) are caught too.
+# Never opened by the leak lint: images, fonts, archives.
+BINARY_EXTENSIONS = {
+    ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp",
+    ".woff", ".woff2", ".ttf", ".otf", ".eot",
+    ".zip", ".gz", ".tgz", ".tar", ".bz2", ".xz", ".7z",
+}
+
+TEXT_SNIFF_BYTES = 8192  # head of a file read to decide text vs binary
+
+# Absolute personal-path shapes. The Windows pattern takes either slash
+# direction and any drive-letter case, and allows one-or-more separators so
+# JSON-escaped paths (C:\\Users\\name) are caught too. It is listed first: a
+# forward-slash Windows path also contains the /Users/<name>/ shape, and the
+# lint reports one finding per occurrence.
 PATH_LEAK_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("windows-user-path", re.compile(r"[A-Z]:\\+Users\\+[A-Za-z]+")),
+    ("windows-user-path", re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+[A-Za-z]+")),
     ("macos-user-path", re.compile(r"/Users/[A-Za-z]+/")),
     ("linux-home-path", re.compile(r"/home/[A-Za-z]+/")),
 ]
@@ -482,6 +498,23 @@ def check_manifest_and_version(report: PluginReport, subtree: Path) -> None:
 # -----------------------------------------------------------------------------
 
 
+def _looks_like_text(path: Path) -> bool:
+    """True when the file's head has no NUL byte and decodes as UTF-8."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(TEXT_SNIFF_BYTES)
+    except OSError:
+        return True  # keep it: the leak lint's own read reports it unreadable
+    if b"\0" in head:
+        return False
+    try:
+        # Incremental, so a multi-byte character cut by the head read is fine.
+        codecs.getincrementaldecoder("utf-8")().decode(head, final=False)
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
 def iter_text_files(subtree: Path) -> list[Path]:
     files: list[Path] = []
     for p in sorted(subtree.rglob("*")):
@@ -489,7 +522,10 @@ def iter_text_files(subtree: Path) -> list[Path]:
             continue
         if ".git" in p.relative_to(subtree).parts:
             continue
-        if p.suffix.lower() in TEXT_EXTENSIONS:
+        suffix = p.suffix.lower()
+        if suffix in TEXT_EXTENSIONS:
+            files.append(p)
+        elif suffix not in BINARY_EXTENSIONS and _looks_like_text(p):
             files.append(p)
     return files
 
@@ -541,10 +577,14 @@ def check_leaks(
             path_findings.append(f"{rel}: unreadable ({exc})")
             continue
         for lineno, line in enumerate(text.splitlines(), start=1):
+            reported: list[tuple[int, int]] = []
             for label, pattern in PATH_LEAK_PATTERNS:
                 for m in pattern.finditer(line):
                     if _match_is_excluded(line, m.span()):
                         continue
+                    if any(m.start() < end and m.end() > start for start, end in reported):
+                        continue  # same occurrence, already reported under an earlier shape
+                    reported.append(m.span())
                     path_findings.append(f"{rel}:{lineno} [{label}] {m.group(0)}")
             for idx, term_re in denylist_res:
                 for m in term_re.finditer(line):
