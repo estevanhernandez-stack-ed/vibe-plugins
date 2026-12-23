@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-12-23T14:04:01Z",
+  "day": "2026-12-23",
+  "packages": {
+    "@esthernandez/vibe-doc-cli": {
+      "last_day": 1,
+      "last_week": 269,
+      "last_month": 304
+    },
+    "@esthernandez/vibe-test-cli": {
+      "last_day": 4,
+      "last_week": 276,
+      "last_month": 340
+    },
+    "@esthernandez/vibe-sec-cli": {
+      "last_day": 0,
+      "last_week": 15,
+      "last_month": 57
+    },
+    "@esthernandez/vibe-cartographer": {
+      "last_day": 0,
+      "last_week": 88,
+      "last_month": 244
+    }
+  }
+}
